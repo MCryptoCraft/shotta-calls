@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Free Web Caller</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 20px; }
+        .box { border: 1px solid #ccc; padding: 20px; margin: 20px auto; max-width: 400px; border-radius: 8px; }
+        input { padding: 10px; width: 70%; }
+        button { padding: 10px 20px; cursor: pointer; background-color: #28a745; color: white; border: none; border-radius: 4px; }
+        #myId { font-weight: bold; color: #007bff; }
+    </style>
+</head>
+<body>
+
+    <div class="box">
+        <h3>📞 Your Internet Phone</h3>
+        <p>Your ID: <span id="myId">Generating...</span></p>
+        <p><small>Share this ID with a friend to let them call you.</small></p>
+    </div>
+
+    <div class="box">
+        <h3>Call Someone</h3>
+        <input type="text" id="remoteId" placeholder="Enter friend's ID here">
+        <button onclick="makeCall()">Call</button>
+    </div>
+
+    <script>
+        // 1. Setup PeerJS (Using their free public cloud server)
+        const peer = new Peer(); 
+
+        // 2. Display My ID when connected
+        peer.on('open', (id) => {
+            document.getElementById('myId').innerText = id;
+        });
+
+        // 3. Handle Incoming Calls
+        peer.on('call', (call) => {
+            if(confirm("Incoming call! Answer?")) {
+                // Get microphone access
+                navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+                    call.answer(stream); // Answer the call with our audio
+                    call.on('stream', (remoteStream) => {
+                        playAudio(remoteStream);
+                    });
+                });
+            }
+        });
+
+        // 4. Make a Call
+        function makeCall() {
+            const remoteId = document.getElementById('remoteId').value;
+            navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+                const call = peer.call(remoteId, stream);
+                call.on('stream', (remoteStream) => {
+                    playAudio(remoteStream);
+                });
+            });
+        }
+
+        // Helper to play audio
+        function playAudio(stream) {
+            const audio = document.createElement('audio');
+            audio.srcObject = stream;
+            audio.play();
+        }
+    </script>
+</body>
+</html>
